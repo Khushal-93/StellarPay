@@ -3,6 +3,12 @@ import { MINIMUM_ACCOUNT_RESERVE, BASE_FEE } from './constants';
 import type { ValidationResult } from '../types/transaction';
 
 /**
+ * Stellar amounts are represented in stroops: 1 XLM = 10,000,000 stroops.
+ * Native payment amounts therefore support at most seven decimal places.
+ */
+const MAX_AMOUNT_DECIMAL_PLACES = 7;
+
+/**
  * Validates a Stellar Ed25519 public address.
  *
  * Uses Stellar SDK StrKey validation to verify:
@@ -24,6 +30,7 @@ export function isValidStellarAddress(address: string): boolean {
 /**
  * Validates the payment amount against:
  * - Positive numeric value
+ * - Stellar's seven-decimal-place precision
  * - Available account balance
  * - Minimum account reserve
  * - Transaction fee
@@ -52,6 +59,15 @@ export function isValidAmount(
     return {
       valid: false,
       error: 'Please enter a valid amount greater than zero.',
+    };
+  }
+
+  const decimalPart = trimmed.split('.')[1] ?? '';
+
+  if (decimalPart.length > MAX_AMOUNT_DECIMAL_PLACES) {
+    return {
+      valid: false,
+      error: 'Stellar payments support a maximum of 7 decimal places.',
     };
   }
 
